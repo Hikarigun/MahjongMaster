@@ -4,9 +4,11 @@ export type AppTab =
   | 'waits'
   | 'defense'
   | 'scoring'
+  | 'yaku-mission'
   | 'match'
   | 'lessons'
-  | 'yaku';
+  | 'yaku'
+  | 'glossary';
 
 export interface StudyDay {
   day: number;

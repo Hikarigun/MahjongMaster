@@ -31,6 +31,14 @@ import {
   stepAiTurn,
 } from '../game';
 import { WWYD_SCENARIOS, YAKU_CATALOG } from '../../data/curriculum';
+import { GLOSSARY_TERMS } from '../../data/glossary';
+import {
+  YAKU_MISSIONS,
+  analyzeMissionProgress,
+  createYakuMission,
+  missionDiscardTile,
+  missionRespondOffer,
+} from '../yakuTrainer';
 
 describe('Tiles & Dora', () => {
   it('calcula dora corretamente incluindo voltas de 9->1 e honras', () => {
@@ -296,6 +304,56 @@ describe('Integridade do Currículo (WWYD e Catálogo Yaku)', () => {
     for (const y of YAKU_CATALOG) {
       const tiles = parseTiles(y.exampleTiles);
       expect(tiles.length, `Exemplo de ${y.id} deve ter 14 peças`).toBe(14);
+    }
+  });
+
+  it('glossário possui termos únicos e exemplos válidos', () => {
+    const ids = new Set<string>();
+    expect(GLOSSARY_TERMS.length).toBeGreaterThanOrEqual(45);
+    for (const term of GLOSSARY_TERMS) {
+      expect(ids.has(term.id), `Termo duplicado ${term.id}`).toBe(false);
+      ids.add(term.id);
+      if (term.exampleTiles) {
+        expect(parseTiles(term.exampleTiles).length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('todas as 12 Missões de Yaku inicializam, analisam progresso e avançam turnos corretamente', () => {
+    expect(YAKU_MISSIONS.length).toBe(12);
+    for (const m of YAKU_MISSIONS) {
+      // Exemplo da missão tem 14 peças válidas e ativa o Yaku alvo na engine
+      const exTiles = parseTiles(m.exampleNotation);
+      expect(exTiles.length, `Exemplo da missão ${m.id}`).toBe(14);
+      const exEval = evaluateWinningHand({
+        closedTiles: exTiles,
+        melds: [],
+        winTile: exTiles[0],
+        isTsumo: true,
+        seatWind: SOUTH_WIND,
+        roundWind: EAST_WIND,
+      });
+      expect(
+        exEval.yakus.some((y) => m.acceptedYakuIds.includes(y.id)),
+        `Exemplo de ${m.id} deveria ativar ${m.acceptedYakuIds.join('/')}, mas obteve ${exEval.yakus.map((y) => y.id).join(',')}`
+      ).toBe(true);
+
+      // Fluxo de simulação por 4 turnos
+      let st = createYakuMission(m.id);
+      expect(st.hand.length).toBe(13);
+      expect(st.drawnTile).not.toBeNull();
+      const progress = analyzeMissionProgress(st);
+      expect(progress.checklist.length).toBeGreaterThan(0);
+
+      for (let step = 0; step < 4 && (st.phase === 'player_discard' || st.phase === 'table_offer'); step++) {
+        if (st.phase === 'table_offer') {
+          st = missionRespondOffer(st, 'pass');
+        } else {
+          const toDiscard = st.drawnTile ?? st.hand[0];
+          st = missionDiscardTile(st, toDiscard.uid);
+        }
+      }
+      expect(st.discards.length).toBeGreaterThan(0);
     }
   });
 });

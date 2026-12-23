@@ -16,6 +16,7 @@ export interface UserProgress {
     waits: { attempts: number; perfect: number; streak: number };
     defense: { attempts: number; safeChoices: number; streak: number };
     scoring: { attempts: number; correct: number };
+    yakuMissions: { attempts: number; completed: number; completedIds: string[] };
     matches: {
       roundsPlayed: number;
       wins: number;
@@ -55,6 +56,7 @@ export function createDefaultProgress(): UserProgress {
       waits: { attempts: 0, perfect: 0, streak: 0 },
       defense: { attempts: 0, safeChoices: 0, streak: 0 },
       scoring: { attempts: 0, correct: 0 },
+      yakuMissions: { attempts: 0, completed: 0, completedIds: [] },
       matches: { roundsPlayed: 0, wins: 0, dealIns: 0, coachOptimal: 0, coachTotal: 0 },
     },
   };
@@ -75,6 +77,11 @@ function loadProgress(): UserProgress {
         waits: { ...def.stats.waits, ...parsed.stats?.waits },
         defense: { ...def.stats.defense, ...parsed.stats?.defense },
         scoring: { ...def.stats.scoring, ...parsed.stats?.scoring },
+        yakuMissions: {
+          ...def.stats.yakuMissions,
+          ...parsed.stats?.yakuMissions,
+          completedIds: parsed.stats?.yakuMissions?.completedIds ?? [],
+        },
         matches: { ...def.stats.matches, ...parsed.stats?.matches },
       },
     };
@@ -212,6 +219,27 @@ export function useProgress() {
     }));
   };
 
+  const recordYakuMission = (missionId: string, success: boolean) => {
+    setProgress((prev) => {
+      const existing = prev.stats.yakuMissions.completedIds;
+      const completedIds =
+        success && !existing.includes(missionId) ? [...existing, missionId] : existing;
+      return {
+        ...prev,
+        ...touchStreak(prev),
+        xp: prev.xp + (success ? 35 : 10),
+        stats: {
+          ...prev.stats,
+          yakuMissions: {
+            attempts: prev.stats.yakuMissions.attempts + 1,
+            completed: prev.stats.yakuMissions.completed + (success ? 1 : 0),
+            completedIds,
+          },
+        },
+      };
+    });
+  };
+
   const recordMatchRound = (info: {
     won: boolean;
     dealtIn: boolean;
@@ -293,6 +321,7 @@ export function useProgress() {
     recordWait,
     recordDefense,
     recordScoring,
+    recordYakuMission,
     recordMatchRound,
     toggleDayComplete,
     toggleLessonComplete,

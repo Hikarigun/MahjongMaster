@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Award,
+  BookA,
   BookOpen,
   Calendar,
   CheckCircle2,
@@ -220,6 +221,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             badge: `${progress.stats.efficiency.attempts} treinos`,
           },
           {
+            tab: 'yaku-mission' as AppTab,
+            title: 'Missões de Yaku (Mãos Específicas)',
+            desc: 'Simulador onde seu objetivo é montar um Yaku alvo (Tanyao, Pinfu, Honitsu, Chiitoi...).',
+            icon: Award,
+            accent: 'text-amber-300 border-amber-500/30 hover:border-amber-400/70',
+            badge: `${progress.stats.yakuMissions.completedIds.length}/12 medalhas`,
+          },
+          {
             tab: 'waits' as AppTab,
             title: 'Leitura de Esperas',
             desc: 'Identifique todas as esperas em mãos básicas, complexas e Chinitsu.',
@@ -258,6 +267,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             icon: BookOpen,
             accent: 'text-teal-400 border-teal-500/25 hover:border-teal-400/60',
             badge: `${progress.completedLessons.length}/8 lidas`,
+          },
+          {
+            tab: 'glossary' as AppTab,
+            title: 'Glossário de Termos',
+            desc: 'Significado claro de todas as palavras do Riichi (Ukeire, Suji, Kabe, Furiten, Oya...).',
+            icon: BookA,
+            accent: 'text-cyan-400 border-cyan-500/25 hover:border-cyan-400/60',
+            badge: '50+ termos',
           },
         ].map((card) => {
           const Icon = card.icon;
